@@ -1,0 +1,361 @@
+> ..:
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Our Chat ♡</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: #08070c;
+    color: white;
+    font-family: Arial, sans-serif;
+    padding: 30px 16px;
+}
+
+.container {
+    max-width: 650px;
+    margin: auto;
+}
+
+h1 {
+    text-align: center;
+    color: #ff80ab;
+    letter-spacing: 3px;
+    margin-bottom: 35px;
+}
+
+.card {
+    background: #15111c;
+    border: 1px solid #39253d;
+    border-radius: 18px;
+    padding: 22px;
+    margin-bottom: 25px;
+}
+
+.label, .comments-title {
+    color: #ff80ab;
+}
+
+.label {
+    font-size: 13px;
+    margin-bottom: 15px;
+}
+
+.message {
+    font-size: 17px;
+    line-height: 2;
+}
+
+.comment {
+    background: #211a29;
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 12px;
+    overflow-wrap: anywhere;
+}
+
+.comment-meta {
+    color: #ff80ab;
+    font-size: 12px;
+    margin-bottom: 10px;
+}
+
+textarea, input {
+    width: 100%;
+    background: #15111c;
+    color: white;
+    border: 1px solid #493044;
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 15px;
+    outline: none;
+    margin-bottom: 12px;
+}
+
+textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+button {
+    width: 100%;
+    margin-top: 8px;
+    padding: 14px;
+    background: #d94b88;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.secondary {
+    background: #302338;
+}
+
+.hidden {
+    display: none;
+}
+
+.status {
+    color: #ff80ab;
+    font-size: 13px;
+    margin: 12px 0;
+    text-align: center;
+}
+
+.footer {
+    text-align: center;
+    color: #9c829c;
+    margin-top: 35px;
+    font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>OUR CHAT ♡</h1>
+
+    <div class="card">
+        <div class="label">A MESSAGE FOR YOU ♡</div>
+        <div class="message">
+            قشنگم...<br>
+            اینجا پیام من برای تو قرار می‌گیره.
+        </div>
+    </div>
+
+    <div id="loginBox" class="card">
+        <h3 class="comments-title">ورود به حساب ♡</h3>
+
+        <input id="username"
+        placeholder="نام کاربری (user1 یا user2)"
+        autocomplete="username">
+
+        <input id="password"
+        type="password"
+        placeholder="رمز عبور"
+        autocomplete="current-password">
+
+        <button id="loginButton">ورود ♡</button>
+        <div id="loginStatus" class="status"></div>
+    </div>
+
+    <div id="chatBox" class="hidden">
+
+        <div class="card">
+            <div class="label">حساب شما</div>
+            <div id="accountName"></div>
+            <button id="logoutButton" class="secondary">
+                خروج از حساب
+            </button>
+        </div>
+
+        <h3 class="comments-title">پیام ها ♡</h3>
+
+        <div id="comments">
+            <div class="comment">در حال دریافت پیام ها...</div>
+        </div>
+
+        <textarea id="commentInput"
+        placeholder="نظرت رو اینجا بنویس..."></textarea>
+
+        <button id="sendButton">ارسال پیام ♡</button>
+
+        <div id="commentStatus" class="status"></div>
+    </div>
+
+    <div class="footer">Made with love ♡</div>
+
+</div>
+
+<script>
+const API = "https://mafe-chat-server.manysalhpwr.workers.dev";
+
+const loginBox = document.getElementById("loginBox");
+const chatBox = document.getElementById("chatBox");
+const loginStatus = document.getElementById("loginStatus");
+const commentStatus = document.getElementById("commentStatus");
+const commentsBox = document.getElementById("comments");
+
+let token = localStorage.getItem("chatToken");
+let userId = Number(localStorage.getItem("chatUserId"));
+async function api(path, options = {}) {
+    const headers = {
+        "Content-Type": "application/json",
+        ...(options.headers || {})
+    };
+
+    if (token) {
+        headers.Authorization = "Bearer " + token;
+    }
+
+    const response = await fetch(API + path, {
+        ...options,
+        headers
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.error || "Request failed");
+    }
+
+
+return data;
+}
+
+function showLogin() {
+    loginBox.classList.remove("hidden");
+    chatBox.classList.add("hidden");
+}
+
+function showChat() {
+    loginBox.classList.add("hidden");
+    chatBox.classList.remove("hidden");
+
+    document.getElementById("accountName").textContent =
+        userId === 1
+            ? "خوش اومدی صاحب صفحه ♡"
+            : "خوش اومدی ♡";
+}
+
+async function login() {
+    const username =
+        document.getElementById("username").value.trim();
+
+    const password =
+        document.getElementById("password").value;
+
+    loginStatus.textContent = "در حال ورود...";
+
+    try {
+        const data = await api("/login", {
+            method: "POST",
+            body: JSON.stringify({ username, password })
+        });
+
+        token = data.token;
+        localStorage.setItem("chatToken", token);
+localStorage.setItem("chatUserid"),data.userId
+        document.getElementById("password").value = "";
+
+        showChat();
+        await loadComments();
+
+    } catch (error) {
+        loginStatus.textContent = error.message;
+    }
+}
+
+async function loadComments() {
+    try {
+        const data = await api("/comments");
+        commentsBox.innerHTML = "";
+
+        if (!data.comments || data.comments.length === 0) {
+            commentsBox.textContent =
+                "هنوز پیامی ثبت نشده... ♡";
+            return;
+        }
+
+        data.comments.forEach(item => {
+            const card = document.createElement("div");
+            card.className = "comment";
+
+            const meta = document.createElement("div");
+            meta.className = "comment-meta";
+            meta.textContent =
+                "کاربر " + item.user_id + " • " + item.created_at;
+
+            const content = document.createElement("div");
+            content.textContent = item.content;
+
+            card.appendChild(meta);
+            card.appendChild(content);
+            commentsBox.appendChild(card);
+        });
+
+    } catch (error) {
+        commentStatus.textContent = error.message;
+
+        if (error.message === "Unauthorized") {
+            logout();
+        }
+    }
+}
+
+async function sendComment() {
+    const input = document.getElementById("commentInput");
+    const content = input.value.trim();
+
+    if (!content) {
+        commentStatus.textContent = "اول پیامت رو بنویس!";
+        return;
+    }
+
+    commentStatus.textContent = "در حال ارسال...";
+
+    try {
+        await api("/comments", {
+            method: "POST",
+            body: JSON.stringify({ content })
+        });
+
+        input.value = "";
+        commentStatus.textContent = "پیامت ثبت شد ♡";
+
+        await loadComments();
+
+    } catch (error) {
+        commentStatus.textContent = error.message;
+    }
+}
+
+function logout() {
+    token = null;
+    userId = null;
+
+    localStorage.removeItem("chatToken");
+    localStorage.removeItem("chatUserId");
+
+    showLogin();
+    commentStatus.textContent = "";
+}
+async function checkSession() {
+    if (!token) {
+        showLogin();
+        return;
+    }
+
+    try {
+        await api("/me");
+        showChat();
+        await loadComments();
+
+    } catch {
+        logout();
+    }
+}
+
+document.getElementById("loginButton")
+.addEventListener("click", login);
+
+document.getElementById("sendButton")
+.addEventListener("click", sendComment);
+
+document.getElementById("logoutButton")
+.addEventListener("click", logout);
+
+checkSession();
+</script>
+
+</body>
+</html>
