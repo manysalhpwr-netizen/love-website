@@ -251,9 +251,10 @@ localStorage.setItem("chatUserId", userId);
         showChat();
         await loadComments();
 
-    } catch (error) {
-        loginStatus.textContent = error.message;
-    }
+  } catch (error) {
+    console.error("LOGIN ERROR:", error);
+    loginStatus.textContent = error.message;
+}
 }
 
 async function loadComments() {
